@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Explora nueve mundos y completa tus misiones en Brújula, las islas de la aventura.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Brújula · Islas de la aventura</title>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="top">
+    <a class="brand" href="#/"> <span aria-hidden="true">✦</span> Brújula</a>
+    <nav aria-label="Principal">
+      <a href="#/" data-section="mapa">Atlas</a>
+      <a href="#/misiones" data-section="misiones">Misiones</a>
+      <a href="#/proyectos" data-section="proyectos">Taller</a>
+      <a href="#/bitacora" data-section="bitacora">Bitácora</a>
+    </nav>
+    <a class="profile-link" href="#/perfil" aria-label="Perfil y audio"><span class="avatar" data-avatar aria-hidden="true"></span><span data-player></span></a>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <footer class="footer"><span>Brújula · Islas de la aventura</span><a href="#/familia">Zona familiar</a><button type="button" id="install" hidden>Instalar Brújula</button></footer>
+  <div id="announce" class="sr" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import {activities, activityById, missionById} from './catalog.js';
+import {newGame,validGame} from './quest.js';
 
 export const storageKey = 'brujula.partida.v1';
 export const colors = ['#e63946','#ff9f1c','#ffd23f','#3dbb5f','#3f8cff','#7c5cff','#ff8fb8','#8a5a3c','#111827','#ffffff','#76e3d3','#ffcc7b','#f49bb6','#9cafff','#f4f3ea','#263650','#2c715a','#b4613d'];
@@ -10,7 +11,7 @@ export const moveLabels = {N:'↑ Norte', S:'↓ Sur', E:'→ Este', O:'← Oest
 export const robotBoard = {start:[0,4], goal:[4,0], walls:[[2,2],[3,2],[2,3]], budget:12};
 
 export function fresh() {
-  return {version:1,profile:{name:'',accent:'menta',badge:'🦊',voice:true,sound:true,music:false},progress:{},missions:{},projects:[]};
+  return {version:1,profile:{name:'',accent:'menta',badge:'🦊',voice:true,sound:true,music:false},progress:{},missions:{},projects:[],game:newGame()};
 }
 
 export const same = (a,b) => a.length === b.length && a.every((value,index) => value === b[index]);
@@ -115,7 +116,14 @@ export function validateSave(value) {
   for (const [id, step] of Object.entries(value.missions)) {
     if (!Object.hasOwn(missionById,id) || !isInt(step,1,missionById[id].steps.length)) return false;
   }
+  if (value.game!==undefined && !validGame(value.game)) return false;
   return JSON.stringify(value).length <= 1800000;
+}
+
+// Las partidas anteriores a la aventura reciben chispas por los niveles que ya superaron.
+export function withGame(state) {
+  state.game ??= newGame(stars(state)*5);
+  return state;
 }
 
 export function loadState(store) {
@@ -123,7 +131,7 @@ export function loadState(store) {
     const raw = store.getItem(storageKey);
     if (!raw) return {state:fresh(),error:''};
     const value = JSON.parse(raw);
-    if (validateSave(value)) return {state:value,error:''};
+    if (validateSave(value)) return {state:withGame(value),error:''};
   } catch {
     return {state:fresh(),error:'El almacenamiento del navegador no está disponible o no se puede leer.'};
   }
@@ -138,7 +146,7 @@ export function readBackup(raw) {
   if (raw.length>16000000) throw new Error('El archivo es demasiado grande.');
   const value = JSON.parse(raw);
   if (!/^[a-z]+-copia$/.test(value?.format) || value.version!==1 || !validateSave(value.state)) throw new Error('La copia no tiene un formato compatible.');
-  return value.state;
+  return withGame(value.state);
 }
 
 export async function derivePin(pin, salt) {

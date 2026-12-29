@@ -1,6 +1,7 @@
 import {$,esc,heading,status} from './ui.js';
 import {completed,derivePin,fresh,makeBackup,readBackup,stars} from './core.js';
 import {activityById} from './catalog.js';
+import {stages} from './quest.js';
 
 const pinKey='brujula.pin.v1';
 let unlockedUntil=0, failed=0, retryAt=0;
@@ -68,13 +69,23 @@ export function familyPage(host,state,setState,refresh) {
   content.innerHTML='<div class="row spread"><h2>Datos de la partida</h2><button type="button" data-lock>Cerrar zona familiar</button></div>'+
     '<p>'+completed(state)+' actividades jugadas · '+stars(state)+' niveles completados · '+state.projects.length+' proyectos.</p>'+
     (practice.length?'<h3>Ideas para repasar juntos</h3><ul class="info-list">'+practice.map(activity=>'<li>'+esc(activity.title)+' · '+activity.retries+' reintentos y '+activity.hints+' rondas con pista. Preguntad qué estrategia le ayudó.</li>').join('')+'</ul>':'')+
-    '<p>Se guardan las preferencias, el progreso, las misiones y las creaciones en el navegador. La copia contiene esos datos y puede conservarse fuera del navegador.</p>'+
+    '<h2>Aventura</h2><p>'+state.game.stages.length+' de '+stages.length+' etapas superadas en '+state.game.days+(state.game.days===1?' día':' días')+' de juego.</p>'+
+    '<label>Etapas nuevas por día de juego<select data-pace>'+[[5,'5 al día (unos 30 días)'],[10,'10 al día (unos 15 días)'],[stages.length,'Todas abiertas']].map(([n,label])=>'<option value="'+n+'" '+(n===state.game.pace?'selected':'')+'>'+label+'</option>').join('')+'</select></label><p>Los juegos libres, los retos y el taller están siempre abiertos. Faltar un día no quita nada.</p>'+
+    '<h2>Copia y privacidad</h2><p>Se guardan las preferencias, el progreso, las misiones y las creaciones en el navegador. La copia contiene esos datos y puede conservarse fuera del navegador.</p>'+
     (window.claude?'':'<div class="row"><button type="button" class="primary" data-export>Exportar copia</button></div>')+ // claude.ai bloquea las descargas
     '<div class="vstack"><label>Selecciona una copia de Brújula<input type="file" accept=".json,application/json" data-import></label><div><button type="button" data-restore disabled>Restaurar copia</button></div></div>'+
     '<div><button type="button" data-delete class="danger">Borrar partida de este dispositivo</button></div>'+
     '<p data-message class="feedback" aria-live="polite"></p>';
   const notice=$('[data-message]',content), file=$('[data-import]',content), restore=$('[data-restore]',content);
   const stillOpen=()=>{if(Date.now()<=unlockedUntil)return true;refresh();return false;};
+  $('[data-pace]',content).onchange=event=>{
+    if(!stillOpen()) return;
+    const next=structuredClone(state);
+    next.game.pace=Number(event.target.value);
+    const error=setState(next);
+    if(error) notice.textContent=error;
+    else {status('Ritmo cambiado.');refresh();}
+  };
   $('[data-lock]',content).onclick=()=>{lockFamily();refresh();};
   const exporter=$('[data-export]',content);
   if(exporter) exporter.onclick=()=>{

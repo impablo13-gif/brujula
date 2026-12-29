@@ -88,7 +88,7 @@ export function renderPlay(host,activity,level,context) {
     }
     done=true;
     feedback.classList.add('good');
-    feedback.innerHTML='<strong>Actividad completada</strong><p class="stars" role="img" aria-label="Nivel '+(level+1)+' superado">'+'★'.repeat(level+1)+'<span>'+'★'.repeat(2-level)+'</span></p><p>'+esc(variant.feedback)+'</p>';
+    feedback.innerHTML='<strong>Actividad completada</strong><p class="stars" role="img" aria-label="Nivel '+(level+1)+' superado">'+'★'.repeat(level+1)+'<span>'+'★'.repeat(2-level)+'</span></p><p>'+esc(variant.feedback)+'</p>'+(result.coins?'<p>✨ +'+result.coins+' chispas</p>':'');
     confetti(feedback);
     for(const element of $$('button,input,select,textarea',plate)) element.disabled=true;
     $('#main [data-hint]').disabled=true;

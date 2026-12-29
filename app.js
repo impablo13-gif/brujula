@@ -5,6 +5,8 @@ import {projectPage,projectsPage} from './projects.js';
 import {renderPlay} from './play.js';
 import {familyPage,lockFamily} from './family.js';
 import {playRecording,stopNarration} from './narration.js';
+import {adventureHome,campPage,gamesPage,regionInfo,regionPage,stagePage,trail} from './adventure.js';
+import {creditActivity,tickDay,today} from './quest.js';
 
 const root=$('#main');
 let state, bootError, memoryOnly=false;
@@ -32,8 +34,11 @@ function setState(next) {
 function withChanges(update) {
   const next=structuredClone(state);
   update(next);
-  return setState(next);
+  const error=setState(next);
+  showPlayer();
+  return error;
 }
+const adventure={get state(){return state;},change:withChanges};
 
 function storeProject(next,project) {
   const previous=next.projects.findIndex(item=>item.id===project.id);
@@ -47,8 +52,9 @@ function play(activity,level,mission) {
     mission,brief:mission?.briefs[step],settings:state.profile,
     onFinish({independent,project,retries,hinted}){
       if(project && state.projects.length>=40) return {error:'El taller admite hasta 40 proyectos en esta versión.'};
-      const error=withChanges(next=>{record(next,activity.id,level,independent,mission?.id,{retries,hinted});if(project) storeProject(next,project);});
-      return {error,next:mission?'#/mision/'+mission.id:'#/mundo/'+activity.world};
+      let coins=0;
+      const error=withChanges(next=>{const first=!next.progress[activity.id]?.[level];record(next,activity.id,level,independent,mission?.id,{retries,hinted});if(project) storeProject(next,project);coins=creditActivity(next.game,activity.world,first);});
+      return {error,coins,next:mission?'#/mision/'+mission.id:'#/mundo/'+activity.world};
     }
   });
 }
@@ -56,6 +62,7 @@ function play(activity,level,mission) {
 function showPlayer() {
   $('[data-avatar]').textContent=state.profile.badge;
   $('[data-player]').textContent=state.profile.name||'Tu perfil';
+  $('[data-coins]').textContent=state.game.coins;
 }
 
 function missionCards(list) {
@@ -75,22 +82,22 @@ function home() {
     const route='#/mundo/'+world.id;
     const tasks=activities.filter(a=>a.world===world.id);
     const visited=tasks.filter(a=>state.progress[a.id]).length;
-    return '<a class="map-world" href="'+route+'" style="--world:'+world.color+'" aria-label="'+esc(world.label)+', '+visited+' de '+tasks.length+' actividades">'+
-      '<span class="world-pin" aria-hidden="true">'+world.icon+'</span><span class="world-label"><span class="world-name">'+esc(world.label)+'</span><span class="world-count">'+visited+'/'+tasks.length+'</span></span></a>';
+    const {cleared,open}=regionInfo(state.game,world.id);
+    return '<a class="map-world'+(cleared===15?' free':open?'':' foggy')+'" href="'+route+'" style="--world:'+world.color+'" aria-label="'+esc(world.label)+', '+cleared+' de 15 etapas y '+visited+' de '+tasks.length+' actividades">'+
+      '<span class="world-pin" aria-hidden="true">'+world.icon+'</span><span class="world-label"><span class="world-name">'+esc(world.label)+'</span><span class="world-count">'+(cleared===15?'🔥':cleared+'/15')+'</span></span></a>';
   }).join('');
-  root.innerHTML='<header class="hero"><div><p class="eyebrow">Atlas de Brújula</p><h1>Islas de la aventura</h1><p>'+(state.profile.name?'¡Hola, '+esc(state.profile.name)+'! ':'')+'Toca una isla para empezar a jugar.</p></div>'+
-    '<div class="row hero-actions">'+link(missionUrl,resumed?'Continuar expedición':'Jugar una misión','button primary')+link('#/proyectos','Abrir el taller')+'</div></header>'+
+  root.innerHTML='<header class="hero"><div><p class="eyebrow">Atlas de Brújula</p><h1>Islas de la aventura</h1><p>'+(state.profile.name?'¡Hola, '+esc(state.profile.name)+'! ':'')+'La Niebla Gris ha apagado las islas. ¡Devuélveles la luz!</p></div></header>'+adventureHome(state)+
     '<div class="dashboard"><section class="atlas" aria-label="Atlas interactivo de los nueve mundos">'+markers+'</section>'+
     '<aside class="side" aria-label="Tu centro de operaciones"><a href="#/perfil" class="card pilot"><span class="avatar" aria-hidden="true">'+state.profile.badge+'</span><div><h2>'+esc(state.profile.name||'¿Quién juega?')+'</h2><p>'+(state.profile.name?'Perfil y sonido':'Pon tu nombre y elige personaje')+'</p></div></a>'+
-    '<section class="card featured-card"><p class="eyebrow">'+(resumed?'Expedición en curso':'Expedición destacada')+'</p><h2>'+esc(featured.title)+'</h2><p>'+esc(featured.intro)+'</p>'+link(missionUrl,'Ver la expedición','atlas-link')+'</section>'+
+    '<section class="card featured-card"><p class="eyebrow">'+(resumed?'Expedición en curso':'Expedición destacada')+'</p><h2>'+esc(featured.title)+'</h2><p>'+esc(featured.intro)+'</p>'+link(missionUrl,'Ver la expedición','atlas-link')+link('#/misiones','Todas las misiones','atlas-link')+'</section>'+
     '<section class="card"><h2>Tu progreso</h2><p class="atlas-progress"><strong>'+count+'</strong> de '+activities.length+' actividades</p><progress max="'+activities.length+'" value="'+count+'" aria-label="Actividades descubiertas"></progress>'+link('#/bitacora','Abrir la bitácora','atlas-link')+'</section></aside></div>'+
     '<h2 class="section-title">Un reto para empezar</h2><article class="card row spread"><div><h3>'+esc(next.title)+'</h3><p>'+esc(worldById[next.world].label)+' · '+esc(levels[suggested(state,next.id)])+'</p></div>'+link('#/jugar/'+next.id+'/'+suggested(state,next.id),'Jugar')+'</article>';
 }
 
 function worldPage(world) {
   const options=activities.filter(activity=>activity.world===world.id);
-  root.innerHTML=link('#/','← Atlas','back')+heading('Mundo de exploración',world.title,world.blurb)+
-    '<div class="cards">'+options.map(a=>{
+  root.innerHTML=link('#/','← Atlas','back')+heading('Isla',world.title,world.blurb)+trail(state,world.id)+
+    '<h2 class="section-title">Retos de la isla</h2><div class="cards">'+options.map(a=>{
       const level=suggested(state,a.id), done=Object.keys(state.progress[a.id]??{}).length;
       return '<article class="card mission-card" style="--world:'+world.color+'"><span class="symbol" aria-hidden="true">'+world.icon+'</span><h2>'+esc(a.title)+'</h2><p>'+esc(a.skill)+'</p><p class="stars" role="img" aria-label="'+done+' de 3 estrellas">'+'★'.repeat(done)+'<span>'+'★'.repeat(3-done)+'</span></p><p class="meter-text">Nivel '+levels[level]+'</p>'+link('#/jugar/'+a.id+'/'+level,'Jugar','button primary')+'</article>';
     }).join('')+'</div>';
@@ -144,9 +151,15 @@ function profile() {
 
 function atlasTheme(){return tones([0,-1,2,4,3,-1,2,1,0,-1,3,4,2,-1,1,0],.25,.04);}
 
+// Devuelve true solo si ha empezado un día nuevo y se ha guardado.
+function withDay() {
+  return today()>state.game.last&&!withChanges(next=>tickDay(next.game));
+}
+
 function render(moveFocus=false) {
   const [route='',id,action,detail]=location.hash.slice(2).split('/');
-  const section=route==='misiones'||route==='mision'?'misiones':route==='proyectos'||route==='crear'||route==='proyecto'?'proyectos':route==='bitacora'?'bitacora':!route||route==='mundo'||route==='jugar'?'mapa':route;
+  if(withDay()) return render(moveFocus);
+  const section=route==='juegos'?'juegos':route==='isla'?'isla':route==='proyectos'||route==='crear'||route==='proyecto'?'proyectos':route==='bitacora'?'bitacora':!route||['mundo','jugar','misiones','mision','etapa','niebla'].includes(route)?'mapa':route;
   if(lastSection==='familia' && route!=='familia') lockFamily();
   lastSection=section;
   for(const tab of $$('[data-section]')) {
@@ -158,6 +171,10 @@ function render(moveFocus=false) {
   document.body.dataset.accent=state.profile.accent;
   if(!route) home();
   else if(route==='mundo' && Object.hasOwn(worldById,id)) worldPage(worldById[id]);
+  else if(route==='niebla') regionPage(root,state);
+  else if(route==='etapa' && /^\d{1,3}$/.test(id)) stagePage(root,adventure,Number(id));
+  else if(route==='juegos') gamesPage(root,adventure,id);
+  else if(route==='isla') campPage(root,adventure);
   else if(route==='misiones') root.innerHTML=heading('Sala de expediciones','Misiones','Cada historia reúne cuatro etapas en distintos mundos.')+missionCards(missions);
   else if(route==='mision' && Object.hasOwn(missionById,id)) {
     const mission=missionById[id], stage=state.missions[id]??0;

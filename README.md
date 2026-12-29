@@ -1,6 +1,6 @@
 # Brújula · Islas de la aventura
 
-Juego educativo en español para niños de 8 a 11 años: nueve islas, 27 retos con tres niveles, nueve misiones y un taller de creación.
+Juego educativo en español para niños de 8 a 11 años: una aventura de 150 etapas con 25 minijuegos, jefes, criaturas y una isla propia, además de 27 retos con tres niveles, nueve misiones y un taller de creación. Cada día de juego abre cinco etapas.
 
 **Jugar:** https://impablo13-gif.github.io/brujula/
 

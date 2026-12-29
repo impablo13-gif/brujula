@@ -81,12 +81,33 @@ export function robotEditor(host,grid,initial,onChange,onRun=()=>{},repeat=true)
 
 let audioContext;
 let nextMusic=0;
-export function tones(notes,step=.27,volume=.07) {
+function speaker() {
   const Audio=window.AudioContext||window.webkitAudioContext;
-  if(!Audio) return false;
+  if(!Audio) return null;
   audioContext??=new Audio();
-  const context=audioContext;
-  context.resume().catch(()=>{});
+  audioContext.resume().catch(()=>{});
+  return audioContext;
+}
+
+// Efectos cortos de los minijuegos: a diferencia de tones, se pueden solapar.
+export function sfx(frequencies,step=.08,type='triangle',volume=.09) {
+  const context=speaker();
+  if(!context) return;
+  frequencies.forEach((frequency,i)=>{
+    const oscillator=context.createOscillator(), gain=context.createGain(), at=context.currentTime+.01+i*step;
+    oscillator.type=type;
+    oscillator.frequency.value=frequency;
+    gain.gain.setValueAtTime(volume,at);
+    gain.gain.exponentialRampToValueAtTime(.001,at+step*1.6);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(at);
+    oscillator.stop(at+step*1.7);
+  });
+}
+
+export function tones(notes,step=.27,volume=.07) {
+  const context=speaker();
+  if(!context) return false;
   if(context.currentTime<nextMusic) return true;
   const start=context.currentTime+.03;
   nextMusic=start+notes.length*step;
